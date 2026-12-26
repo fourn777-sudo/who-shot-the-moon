@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who Shot the Moon</title>
+<meta name="claude:search" content="A first-person fantasy story game that runs in the browser with chunky pixel graphics. You climb out of a grave holding a talking jawbone gun, explore a large island under a broken moon, collect strange guns and spells, fight four bosses and choose one of two endings. An open-world adventure shooter played with mouse and keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jacquard+12&family=Jersey+20&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#1b1024;--bone:#f6e8cf;--dim:#c9b6bd;--wound:#ff7d55;--gold:#ffc65c;--mana:#7fa2ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--bone);font:20px/1.35 "Jersey 20",Georgia,serif;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+h1,h2,.fr{font-family:"Jacquard 12",Georgia,serif;font-weight:400;line-height:.9;margin:0}
+.lay{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.on{opacity:1!important;visibility:visible!important}
+button{font:inherit;font-size:24px;color:var(--bone);background:none;border:0;padding:8px 14px 8px 0;min-height:44px;cursor:pointer;text-align:left;display:block}
+button:hover,button:focus-visible{color:var(--gold);outline:0}
+button:focus-visible{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+button[hidden]{display:none}
+kbd{font:inherit;background:var(--bone);color:var(--ink);padding:0 7px;border-radius:2px}
+#load{background:var(--ink);display:grid;place-content:center;gap:22px;text-align:center;z-index:9;padding:24px}
+#load h2{font-size:52px}#load div{height:6px;width:min(340px,70vw);background:#3b2747;margin:auto}#loadb{display:block;height:100%;width:0;background:var(--wound)}
+#menu{padding:clamp(24px,6vw,84px);display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(90deg,#1b1024cc,#1b102400 58%)}
+#menu h1{font-size:clamp(60px,9.5vw,136px);margin-bottom:26px;max-width:4.6em;text-shadow:0 5px 0 var(--ink)}
+#menu button{font-size:30px;text-shadow:0 2px 0 var(--ink)}
+#menu p{margin:22px 0 0;color:var(--dim);max-width:62ch}
+#hud{pointer-events:none;text-shadow:0 2px 0 var(--ink),0 0 6px #1b1024aa}
+#comp{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(440px,50vw)}
+#quest{position:absolute;left:26px;top:22px;max-width:min(300px,24vw)}#quest b{display:block;font-weight:400;font-size:21px}#quest span{color:var(--dim);font-size:18px}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;background:var(--bone);box-shadow:0 0 0 2px #1b1024aa}
+#cross.hit,#cross.crit{transform:rotate(45deg) scale(1.9);background:var(--gold)}#cross.crit{background:var(--wound);transform:rotate(45deg) scale(2.8)}
+#vit{position:absolute;left:26px;bottom:24px;width:min(300px,30vw)}
+.bar{height:16px;background:#1b1024bb;margin-top:7px;border:2px solid var(--ink)}.bar i{display:block;height:100%;background:var(--wound);transition:width .12s}.bar.m{height:11px;width:78%}.bar.m i{background:var(--mana)}.bar.no{border-color:var(--wound)}
+#hpn{font-size:34px;line-height:1}
+#arm{position:absolute;right:26px;bottom:22px;text-align:right}#gname{font-size:42px;line-height:1}
+#ammo{display:flex;gap:5px;justify-content:flex-end;margin:7px 0}#ammo i{width:12px;height:20px;background:var(--bone);clip-path:polygon(0 0,100% 0,82% 62%,50% 100%,18% 62%);transition:.1s}#ammo i.off{opacity:.22;transform:translateY(-4px)}
+#gslots span{margin-left:5px;opacity:.5}#gslots .sel{opacity:1}#spl{color:var(--dim)}
+#prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-size:24px;white-space:nowrap}
+#boss{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);width:min(560px,44vw);text-align:center;opacity:0}#bossn{font-size:40px}#boss .bar{height:14px}
+#bark{position:absolute;left:50%;bottom:128px;transform:translateX(-50%);max-width:min(620px,60vw);text-align:center;font-size:23px;opacity:0;transition:opacity .2s}#bark b{font-weight:400;color:var(--gold)}
+#ttl,#toast{position:absolute;opacity:0;transition:opacity .6s;text-align:center;left:50%;transform:translateX(-50%)}
+body.talking #hud>*:not(#comp){opacity:0!important}
+#ttl{top:20%;width:90vw}#ttl b{display:block;font-weight:400;font-family:"Jacquard 12",Georgia,serif;font-size:clamp(46px,7vw,88px);line-height:.95}#ttl span,#toast span{color:var(--dim)}
+#toast{top:71%}#toast b{display:block;font-weight:400;font-size:29px;color:var(--gold)}
+#talk{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);width:min(820px,calc(100vw - 32px));min-height:164px;background:#1b1024ee;padding:20px 28px 22px;opacity:0;visibility:hidden;cursor:pointer}
+#tname{font-size:36px;min-height:4px}#tline{font-size:25px;line-height:1.3;margin:8px 0 0}#talk.mem{background:#2a2350f2}#talk.mem #tline{color:#d9d3ff}
+#tch button{font-size:25px}
+#cap{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);width:min(860px,90vw);text-align:center;font-size:29px;opacity:0;transition:opacity .8s;text-shadow:0 2px 0 var(--ink),0 0 10px var(--ink);pointer-events:none}
+body.cine::before,body.cine::after{content:"";position:fixed;left:0;right:0;height:7vh;background:var(--ink);z-index:1}body.cine::before{top:0}body.cine::after{bottom:0}
+.pan{background:#1b1024d9;padding:clamp(20px,5vw,70px);overflow:auto}.pan h2{font-size:clamp(48px,7vw,84px);margin-bottom:18px}
+#pause .g{display:flex;flex-wrap:wrap;gap:18px 90px}#pause dl{display:grid;grid-template-columns:auto 1fr;gap:3px 20px;margin:0}dt{color:var(--gold)}dd{margin:0}
+#options{z-index:5;background:var(--ink)}#options label{display:grid;grid-template-columns:150px minmax(120px,280px);gap:18px;align-items:center;min-height:44px}#options .g{margin-bottom:18px}
+input[type=range]{accent-color:var(--wound);width:100%}input[type=checkbox]{accent-color:var(--wound);width:24px;height:24px}
+select{font:inherit;background:#3b2747;color:var(--bone);border:0;padding:8px;min-height:44px}
+input:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+#mapw{background:#1b1024ee;display:grid;place-items:center;align-content:center;gap:8px}#mapc{width:min(94vw,calc(100vh - 92px));height:min(94vw,calc(100vh - 92px));display:block}
+#mapw p{margin:0;display:flex;gap:24px;align-items:center;color:var(--dim)}
+#dead,#credits{display:grid;place-content:center;justify-items:center;text-align:center;gap:16px;padding:20px;background:#1b102466}#dead h2,#credits h2{font-size:clamp(60px,10vw,130px)}#dead p,#credits p{margin:0;font-size:25px;max-width:46ch}#credits{background:linear-gradient(#1b102400,#1b1024dd)}
+@media(max-width:760px){#quest{top:84px;max-width:60vw}#gname{font-size:32px}#options label{grid-template-columns:110px minmax(0,1fr)}#bark{bottom:150px;max-width:86vw}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" class="lay">
+  <canvas id="comp" width="440" height="66"></canvas>
+  <div id="quest"><b></b><span></span></div>
+  <div id="cross"></div>
+  <div id="vit"><div id="hpn">100</div><div class="bar"><i id="hp"></i></div><div class="bar m"><i id="mp"></i></div></div>
+  <div id="arm"><div id="gname" class="fr"></div><div id="ammo"></div><div id="gslots"></div><div id="spl"><span id="spell"></span> <kbd id="spellk">Q</kbd></div></div>
+  <div id="prompt"></div>
+  <div id="boss"><div id="bossn" class="fr"></div><div class="bar"><i id="bossh"></i></div></div>
+  <div id="bark"></div><div id="ttl"><b></b><span></span></div><div id="toast"><b></b><span></span></div>
+</div>
+<div id="cap"></div>
+<div id="talk"><div id="tname" class="fr"></div><p id="tline"></p><div id="tch"></div></div>
+<div id="mapw" class="lay"><canvas id="mapc" width="1024" height="1024"></canvas><p>Click a gold bell to travel there. <button id="b-mapx">Close map</button></p></div>
+<div id="menu" class="lay"><h1>Who Shot the Moon</h1><button id="b-cont" hidden>Continue</button><button id="b-new">New story</button><button id="b-opt">Settings</button><p>Mouse and keyboard. Best with headphones and the browser in full screen (F11).</p></div>
+<div id="pause" class="lay pan"><h2>Catch your breath</h2><div class="g"><div><button id="b-resume">Resume</button><button id="b-opt2">Settings</button><button id="b-quit">Save and quit to title</button></div>
+<dl><dt>W A S D</dt><dd>Move, Shift to run</dd><dt>Space</dt><dd>Jump, again in the air, hold to glide</dd><dt>Left click</dt><dd>Shoot</dd><dt>Right click or F</dt><dd>Cast spell</dd><dt>Q</dt><dd>Next spell</dd><dt>1 to 4, wheel</dt><dd>Change gun</dd><dt>R</dt><dd>Reload</dd><dt>E</dt><dd>Talk, take, ring</dd><dt>M</dt><dd>Map and travel</dd></dl></div><p id="stats"></p></div>
+<div id="dead" class="lay"><h2>Dead again</h2><p id="deadt"></p><button id="b-again">Get up</button></div>
+<div id="credits" class="lay"><h2 id="endt"></h2><p id="ends"></p><button id="b-roam">Keep wandering</button></div>
+<div id="options" class="lay pan"><h2>Settings</h2><div class="g">
+<label for="o-px">Pixels <select id="o-px"><option value="180">Very chunky, fastest</option><option value="270">Chunky, fast</option><option value="360">Balanced</option><option value="540">Fine</option><option value="1080">Sharp, needs a good GPU</option></select></label>
+<label for="o-view">View distance <input type="range" id="o-view" min=".4" max="1.6" step=".1"></label>
+<label for="o-shadows">Shadows <input type="checkbox" id="o-shadows"></label>
+<label for="o-fov">Field of view <input type="range" id="o-fov" min="55" max="100"></label>
+<label for="o-sens">Mouse speed <input type="range" id="o-sens" min=".2" max="3" step=".05"></label>
+<label for="o-vol">Volume <input type="range" id="o-vol" min="0" max="1" step=".05"></label>
+<label for="o-music">Music <input type="range" id="o-music" min="0" max="1" step=".05"></label></div><button id="b-optx">Done</button></div>
+<div id="load" class="lay on"><h2>Digging you up</h2><div><i id="loadb"></i></div><span id="loadt"></span></div>
+<!--SCRIPTS-->
+</body>
+</html>
